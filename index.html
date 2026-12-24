@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Six great treks in 3D</title>
+<meta name="claude:search" content="Interactive 3D topographic maps of six treks: Everest Base Camp, Annapurna Circuit, Kedarkantha, Inca Trail, Kilimanjaro and Tour du Mont Blanc. One mountain landscape turns into the next as you choose. People hold and drag the sun or moon across the sky to change the light, walk the charted trail along an elevation profile, and open short popups about each stop. Misty mountains with contour lines whose colours follow the time of day, village lights and climbers' headlamps at night. Also: trek visualizer, hiking map, terrain viewer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Figtree:wght@400;500;600&family=Tiro+Devanagari+Hindi&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="stage" data-mode="pick">
+  <canvas id="gl" aria-label="3D topographic map. Drag to turn it, scroll or pinch to zoom."></canvas>
+  <svg id="arc" aria-hidden="true"><path/></svg>
+  <div id="labels"></div>
+  <section id="pick">
+    <h1>Six great treks</h1>
+    <ul></ul>
+  </section>
+  <button id="sun" class="orb" role="slider" aria-label="Sun: time of day" aria-valuemin="0" aria-valuemax="1439"></button>
+  <button id="moon" class="orb" role="slider" aria-label="Moon: time of day" aria-valuemin="0" aria-valuemax="1439"></button>
+  <output id="clock" aria-hidden="true"></output>
+  <svg id="lead" aria-hidden="true"><path/></svg>
+  <aside id="card" aria-live="polite" hidden>
+    <button id="close" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></button>
+    <p class="np"></p><h2></h2><p class="meta"></p><p class="txt"></p>
+    <button id="next"></button>
+  </aside>
+  <p id="load">Raising the mountains…</p>
+  <button id="back">All treks</button>
+  <footer inert>
+    <div class="who"><h1></h1><p id="where"></p></div>
+    <div class="acts"><button id="walk"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="play" d="M8 5.5v13l10.5-6.5z"/><path class="wait" d="M7.5 6h3v12h-3zM13.500 6h3v12h-3z"/></svg><span>Walk the trail</span></button><button id="whole">Whole map</button></div>
+    <div id="prof" role="slider" tabindex="0" aria-label="Position on the trail" aria-valuemin="0" aria-valuemax="100"><svg></svg></div>
+    <p class="src"></p>
+  </footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script>
+<script src="treks/everest-base-camp.js"></script>
+<script src="treks/annapurna-circuit.js"></script>
+<script src="treks/kedarkantha.js"></script>
+<script src="treks/inca-trail.js"></script>
+<script src="treks/kilimanjaro.js"></script>
+<script src="treks/tour-du-mont-blanc.js"></script>
+<script src="data/previews.js"></script>
+<script src="shaders.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
