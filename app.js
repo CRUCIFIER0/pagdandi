@@ -266,14 +266,14 @@ function placeLabels(dt){const UB=mode=='pick'?0:footH;labT-=dt;const re=labT<=0
   if(!s.peak){const seen=U.uDraw.value>=s.t-.0005&&vis.v>.9;s.grow=mix(s.grow,seen?1:0,1-Math.exp(-dt*(calm?99:4)));s.dot.style.transform=`translate(${s.sx.toFixed(1)}px,${s.sy.toFixed(1)}px) scale(${(s.grow*(1+Math.sin(s.grow*Math.PI)*.4)).toFixed(3)})`;s.dot.style.visibility=s.in&&s.sy<vh-UB*.55&&!(mode=='pick'&&s.sx<panel[0]+panel[2]+10&&s.sy>panel[1]-10)?'visible':'hidden'}
   if(!s.w){s.w=s.el.offsetWidth;s.eh=s.el.offsetHeight}
   s.lx=clamp(s.sx-s.w/2,4,Math.max(4,vw-s.w-4));s.ly=s.sy-s.eh-(s.peak?0:3);s.el.style.transform=`translate(${s.lx.toFixed(1)}px,${s.ly.toFixed(1)}px)`}
- if(!re)return;const ord=spots.slice().sort((a,b)=>(b===open)-(a===open)||rank(b)-rank(a)),box=[];if(!card.hidden&&vw>760&&cardX!=null)box.push([cardX,cardY,cw,ch]);if(sky.co)box.push(sky.cb);if(mode=='pick')box.push(panel);
+ if(!re)return;const ord=spots.slice().sort((a,b)=>(b===open)-(a===open)||rank(b)-rank(a)),box=[];if(!card.hidden&&vw>760&&cardX!=null)box.push([cardX,cardY,cw,ch]);if(sky.co)box.push(sky.cb);if(mode=='pick')box.push(panel,brand);
  const bd=Math.sin(sky.a.v)>0?U.uSun.value:U.uMoon.value;
  for(const s of ord){let ok=s.in&&s.ly>2&&s.sy<vh-UB+12&&intro>=1&&(s.peak||s.grow>.6);if(ok&&!(s===open)){ok=!hidden(s.p)||(!s.peak&&C.d.v>36)}
   if(ok){const b=[s.lx,s.ly,s.w,s.eh];ok=s===open||!box.some(q=>b[0]<q[0]+q[2]+3&&b[0]+b[2]+3>q[0]&&b[1]<q[1]+q[3]+1&&b[1]+b[3]+1>q[1]);if(ok)box.push(b)}s.el.classList.toggle('off',!ok);if(s.dot)s.dot.style.opacity=C.d.v>36||s===open||!hidden(s.p)?1:.3;s.el.tabIndex=ok?0:-1}}
 function rank(s){if(s.peak)return s.i==0?20:6-s.i*.5;const k=T.key.indexOf(s.id);return k<0?7:19-k}
 
 /* ---------- layout ---------- */
-let UB=200,footH=200,panel=[0,0,0,0];const measure=()=>{footH=UB=$('footer').offsetHeight-50;const p=$('#pick');panel=[p.offsetLeft,p.offsetTop,p.offsetWidth,p.offsetHeight]};function fit(){vw=stage.clientWidth;vh=stage.clientHeight;measure();R.setSize(vw,vh,false);cam.aspect=vw/vh;cam.fov=vw/vh<1?42:34;U.uRes.value.set(vw*PR,vh*PR);
+let UB=200,footH=200,panel=[0,0,0,0],brand=[0,0,0,0];const measure=()=>{footH=UB=$('footer').offsetHeight-50;const p=$('#pick');panel=[p.offsetLeft,p.offsetTop,p.offsetWidth,p.offsetHeight];const b=$('#brand');brand=[b.offsetLeft,b.offsetTop,b.offsetWidth,b.offsetHeight]};function fit(){vw=stage.clientWidth;vh=stage.clientHeight;measure();R.setSize(vw,vh,false);cam.aspect=vw/vh;cam.fov=vw/vh<1?42:34;U.uRes.value.set(vw*PR,vh*PR);
  arc.l=vw/2-Math.min(vw*.5-(vw<760?44:90),vh*1.05);arc.cy=vh*(vw<760?.34:.36);arc.ry=arc.cy-(vw<760?64:78);U.uHor.value=1-arc.cy/vh-.03;U.uR.value=clamp((vw<760?34:46)/vh,.035,.075);OR=U.uR.value*vh+14;drawProf();for(const s of spots)s.w=0;if(T&&!follow&&!open&&C.d.g>40){const o=home();for(const k in o)if(k!='az')C[k].g=o[k]}cw=card.offsetWidth;ch=card.offsetHeight}
 new ResizeObserver(fit).observe(stage);new ResizeObserver(measure).observe($('footer')); // its lines wrap and fill in later
 document.fonts?.ready.then(()=>{for(const s of spots)s.w=0;drawProf()});
@@ -297,8 +297,8 @@ async function enter(id,quiet,spot){if(mode=='trek')return;opening=id;choose(id)
  while(chosen===id&&opening===id&&(next||!world?.l.full||world.l.id!==id))await tick();if(chosen!==id||opening!==id||mode=='trek')return;
  opening=null;say.textContent='';endFind(true);endIntro();morning();tour.on=false;draw=1;mode='trek';stage.dataset.mode='trek';pickEl.inert=true;footer.inert=false;pk.g=0;at.set(0);follow=false;pause=0;walkB._s=null;tidy();
  footer.querySelector('h1').textContent=T.name;footer.querySelector('.src').innerHTML=`Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Elevation: ${T.dem=='cop'?'<a href="https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model">Copernicus DEM</a> © DLR, Airbus':'<a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a>'}. Heights stretched ${T.ex}×.`;
- document.title=T.name+' in 3D';lab.classList.remove('gone');names(true);fit();const s=spot&&spots.find(o=>o.name===spot);if(s)visit(s);else go(home(),calm?.01:1.2);if(!quiet)trail2url(id)}
-function leave(quiet){if(mode!='trek')return;hide();setWalk(false);follow=false;names(false);mode='pick';stage.dataset.mode='pick';pickEl.inert=false;footer.inert=true;pk.g=1;at.set(0);tour.on=false;tour.s=0;go(home(),calm?.01:1.2);document.title='Great treks in 3D';nowB.focus({preventScroll:true});if(!quiet)trail2url('')}
+ document.title=T.name+' | Pagdandi';lab.classList.remove('gone');names(true);fit();const s=spot&&spots.find(o=>o.name===spot);if(s)visit(s);else go(home(),calm?.01:1.2);if(!quiet)trail2url(id)}
+function leave(quiet){if(mode!='trek')return;hide();setWalk(false);follow=false;names(false);mode='pick';stage.dataset.mode='pick';pickEl.inert=false;footer.inert=true;pk.g=1;at.set(0);tour.on=false;tour.s=0;go(home(),calm?.01:1.2);document.title='Pagdandi: great treks in 3D';nowB.focus({preventScroll:true});if(!quiet)trail2url('')}
 $('#back').onclick=()=>leave();
 const trail2url=id=>{try{history.pushState(null,'',id?'#'+id:location.pathname+location.search)}catch(e){}};
 addEventListener('popstate',()=>{const id=location.hash.slice(1);if(lands[id]){if(mode=='trek'&&chosen!==id)leave(true);enter(id,true)}else leave(true)});

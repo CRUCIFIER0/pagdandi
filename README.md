@@ -1,4 +1,6 @@
-# Great treks in 3D
+# Pagdandi
+
+पगडंडी, Hindi for a footpath made by walking. Great treks in 3D, from sunrise to moonlight.
 
 Topographic maps of 14 treks that you can turn, walk and light yourself.
 
