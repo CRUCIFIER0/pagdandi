@@ -42,7 +42,7 @@ async function unpack(d,t,full){
 const OPEN='Open this trek';
 const lands={}; // id -> {lo, hi, load}
 const script=src=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>{e.remove();no(new Error('Could not load '+src))};document.head.append(e)});
-const fetchLand=id=>{const s=lands[id];return s.load||=(async()=>{if(!window.TREK_DATA?.[id])await script(`data/${id}.js`);s.hi=await unpack(TREK_DATA[id],s.T,true);delete TREK_DATA[id];return s.hi})().catch(e=>{s.load=null;throw e})};
+const fetchLand=id=>{const s=lands[id];return s.load||=(async()=>{if(!window.TREK_DATA?.[id])await script(`data/${id}.js?v=2`);s.hi=await unpack(TREK_DATA[id],s.T,true);delete TREK_DATA[id];return s.hi})().catch(e=>{s.load=null;throw e})};
 
 /* ---------- shared uniforms ---------- */
 const U={uH:u(null),uSize:u(new THREE.Vector2(SX,SZ)),uBase:u(BASE),uEx:u(EX),uMask:u(null),uBand:u(new THREE.Vector2(1,0)),uTexel:u(new THREE.Vector2(.002,.002)),uIce:u(4.7),uSteep:u(1),uEdge:u(3.4),uIso:u(1),uPeak:u(9),uShow:u(0),uDash:u(230),uNoise:u(tNoise),uLight:u(null),uAo:u(null),
