@@ -125,7 +125,7 @@ let stops=[],peaks=[],spots=[];
 function names(on){lab.replaceChildren();stops=peaks=spots=[];if(!on)return;stops=world.stops;peaks=world.peaks;spots=[...stops,...peaks];
  for(const s of stops){s.grow=0;s.dot=document.createElement('i');s.dot.title=s.name;lab.prepend(s.dot);s.el=mkL('stop',s.name,nf(s.ele))}
  for(const s of peaks)s.el=mkL('peak',s.name,nf(s.ele));
- for(const s of spots){s.w=0;s.el.onclick=()=>{setWalk(false);open===s?hide():visit(s)};if(s.dot)s.dot.onclick=s.el.onclick}}
+ for(const s of spots){s.w=0;s.el.onclick=()=>{if(mode=='pick'){enter(T.id,false,s.name);return}setWalk(false);open===s?hide():visit(s)};if(s.dot)s.dot.onclick=s.el.onclick}}
 
 const me=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute([0,0,0],3)),mat(SH.meV,SH.meF,{uMe:u(0)},{transparent:true,depthWrite:false}));me.frustumCulled=false;me.renderOrder=20;scene.add(me);
 
@@ -137,7 +137,7 @@ const FLY=calm?.01:.85,HAND=calm?.01:.11;
 let vw=1,vh=1;
 const C={x:new Sp(0,FLY),y:new Sp(2,FLY),z:new Sp(0,FLY),az:new Sp(-.2,FLY),el:new Sp(.45,FLY),d:new Sp(90,FLY)};
 const feel=s=>{for(const k in C)C[k].s=s};
-let mode='pick';const pk=new Sp(1,.55); // pk: 1 while choosing a trek, 0 on the trail
+let mode='pick';const pk=new Sp(1,.55),fi=new Sp(0,.4); // pk: 1 on the home page, 0 on a trek. fi: 1 while searching
 const home=()=>{const a=vw/vh,v=T.view,o={...(a<1?v.tall:v.wide)};o.d=a<1?clamp(o.d/a,o.d*1.2,o.d*1.9):clamp(o.d/a,o.d*.587,o.d*.74);if(mode=='pick')o.d*=a<1?1.12:1.14;return o};
 const go=(o,s=FLY)=>{feel(s);for(const k in o){if(k=='az'){let d=(o.az-C.az.g)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;C.az.g+=d}else C[k].g=o[k]}};
 const bearing=t=>{const w=1.33/(world.km*T.scale)*1,a=trailAt(t-w),b=trailAt(t+w*1.36);return Math.atan2(-(b.x-a.x),-(b.z-a.z))}; // camera sits behind the walker
@@ -153,7 +153,7 @@ const eye=V(),aim=V(),rise=new Sp(.2,.3); // rise: how far a phone lifts the poi
 function placeCam(dt){for(const k in C)C[k].step(dt);const e=C.el.v,d=C.d.v,a=C.az.v;aim.set(C.x.v,C.y.v,C.z.v);
  eye.set(aim.x+Math.sin(a)*Math.cos(e)*d,aim.y+Math.sin(e)*d,aim.z+Math.cos(a)*Math.cos(e)*d);
  if(Math.abs(eye.x)<SX/2&&Math.abs(eye.z)<SZ/2)eye.y=Math.max(eye.y,yAt(eye.x,eye.z)+.7);
- const near=sstep(45,14,d),p=pk.step(dt);cam.setViewOffset(vw,vh,vw>=900?-vw*(.065+.085*p)*(1-near):vw>=760?-vw*.17*p*(1-near):0,vh*(vw<760?mix(.02+.13*p,.02+rise.step(dt)*un.v,near):mix(.075-.045*p,-.055,near)),vw,vh);cam.position.copy(eye);cam.lookAt(aim);cam.updateMatrixWorld()}
+ const near=sstep(45,14,d),p=pk.step(dt),q=fi.step(dt);cam.setViewOffset(vw,vh,vw>=900?-vw*mix(.065+.095*q,.10*p,near):vw>=760?-vw*mix(.17*q,.05*p,near):0,vh*(vw<760?mix(.02+.10*p,mix(.02+rise.step(dt)*un.v,.09,p),near):mix(.075-.045*q,mix(-.055,.07,p),near)),vw,vh);cam.position.copy(eye);cam.lookAt(aim);cam.updateMatrixWorld()}
 
 /* ---------- time of day. a: 0 sunrise (right), quarter turn noon, half turn sunset (left) ---------- */
 const side=new Sp(0,.16),sky={a:new Sp(calm?.8:-.62,.16),held:null,hold:[new Sp(0,.18),new Sp(0,.18)],fling:0};
@@ -172,7 +172,7 @@ const pick=(e,j)=>{let i=0;while(i<palette.length-2&&e>palette[i+1][0])i++;const
 let OR=60;const ray=V(),under=b=>{ray.set(b.x/vw*2-1,1-b.y/vh*2,.5).unproject(cam).sub(eye).normalize();for(let t=2;t<75;t+=1+t*.03){const x=eye.x+ray.x*t,y=eye.y+ray.y*t,z=eye.z+ray.z*t;if(Math.abs(x)<SX/2-1.5&&Math.abs(z)<SZ/2-1.5&&y<yAt(x,z))return true}return false}; // is the body behind a ridge?
 const last=V(9,9,9),tmp=V(),rgt=V(),fwd=V();
 function placeSky(dt){
- {const p=vw<760?0:clamp(pk.v),l=mix(arc.l,Math.min(vw*.42,620),p),r=vw-arc.l;arc.cx=(l+r)/2;arc.rx=(r-l)/2;const k=arc.cx.toFixed(1)+' '+arc.ry.toFixed(1)+' '+arc.cy.toFixed(1);if(k!==arc.k){arc.k=k;$('#arc path').setAttribute('d',`M${l} ${arc.cy}A${arc.rx} ${arc.ry} 0 0 1 ${r} ${arc.cy}`)}} // while choosing, the sky path keeps clear of the list
+ {const p=vw<760?0:clamp(fi.v),l=mix(arc.l,Math.min(vw*.46,660),p),r=vw-arc.l;arc.cx=(l+r)/2;arc.rx=(r-l)/2;const k=arc.cx.toFixed(1)+' '+arc.ry.toFixed(1)+' '+arc.cy.toFixed(1);if(k!==arc.k){arc.k=k;$('#arc path').setAttribute('d',`M${l} ${arc.cy}A${arc.rx} ${arc.ry} 0 0 1 ${r} ${arc.cy}`)}} // while searching, the sky path keeps clear of the results
  if(sky.held==null&&Math.abs(sky.fling)>.002&&!calm){sky.a.g+=sky.fling*dt;sky.fling*=Math.exp(-dt*2.6)}
  const a=sky.a.step(dt),e=Math.sin(a),sun={x:arc.cx+arc.rx*Math.cos(a),y:arc.cy-arc.ry*e},moon={x:arc.cx-arc.rx*Math.cos(a),y:arc.cy+arc.ry*e};
  const night=sstep(.02,-.24,e);U.uNight.value=night;
@@ -248,7 +248,7 @@ prof.addEventListener('keydown',ev=>{const s={ArrowRight:1,ArrowUp:1,ArrowLeft:-
 
 /* ---------- turning and zooming the map ---------- */
 const pts=new Map;let pin=null;
-cv.addEventListener('pointerdown',e=>{endIntro();cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);pin=null;cv.classList.add('held');cv._m=0;feel(HAND);for(const k in C)C[k].g=C[k].v;if(walking)setWalk(false);follow=false});
+cv.addEventListener('pointerdown',e=>{endIntro();tour.hold=5;endFind();cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);pin=null;cv.classList.add('held');cv._m=0;feel(HAND);for(const k in C)C[k].g=C[k].v;if(walking)setWalk(false);follow=false});
 cv.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;cv._m+=Math.abs(dx)+Math.abs(dy);
  if(pts.size==1&&!(e.buttons&2)&&!e.shiftKey){C.az.g-=dx*.0052;C.el.g=clamp(C.el.g+dy*.0036,.12,.95)}
  else if(pts.size==1)pan(dx,dy);
@@ -256,75 +256,133 @@ cv.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;
 const pan=(dx,dy)=>{const s=C.d.g*.00085,a=C.az.g,X=-dx*s,Z=-dy*s*1.5;C.x.g=clamp(C.x.g+X*Math.cos(a)+Z*Math.sin(a),-SX/2,SX/2);C.z.g=clamp(C.z.g-X*Math.sin(a)+Z*Math.cos(a),-SZ/2,SZ/2);C.y.g=yAt(C.x.g,C.z.g)*.6+1};
 const zoom=f=>{C.d.g=clamp(C.d.g*f,5.5,105)};
 const lift=e=>{pts.delete(e.pointerId);pin=null;if(!pts.size)cv.classList.remove('held');if(cv._m<4&&e.type=='pointerup')hide()};cv.addEventListener('pointerup',lift);cv.addEventListener('pointercancel',lift);cv.addEventListener('contextmenu',e=>e.preventDefault());
-cv.addEventListener('wheel',e=>{e.preventDefault();endIntro();feel(.2);zoom(Math.exp(clamp(e.deltaY,-80,80)*.0022))},{passive:false});
+cv.addEventListener('wheel',e=>{e.preventDefault();endIntro();tour.hold=5;feel(.2);zoom(Math.exp(clamp(e.deltaY,-80,80)*.0022))},{passive:false});
 
 /* ---------- labels ---------- */
 const pv=V();let labT=0;
 const hidden=p=>{const dx=eye.x-p.x,dy=eye.y-p.y,dz=eye.z-p.z,L=Math.hypot(dx,dy,dz);for(let s=.5;s<Math.min(L,26);s+=.35+s*.03){const k=s/L,x=p.x+dx*k,z=p.z+dz*k;if(Math.abs(x)>SX/2||Math.abs(z)>SZ/2)break;if(yAt(x,z)>p.y+.18+dy*k)return true}return false};
-function placeLabels(dt){labT-=dt;const re=labT<=0;if(re)labT=.12;
+function placeLabels(dt){const UB=mode=='pick'?0:footH;labT-=dt;const re=labT<=0;if(re)labT=.12;
  for(const s of spots){pv.copy(s.p).project(cam);s.sx=(pv.x*.5+.5)*vw;s.sy=(.5-pv.y*.5)*vh;s.in=pv.z<1&&s.sx>-20&&s.sx<vw+20&&s.sy>0&&s.sy<vh+30;
-  if(!s.peak){const seen=U.uDraw.value>=s.t-.0005&&vis.v>.9;s.grow=mix(s.grow,seen?1:0,1-Math.exp(-dt*(calm?99:4)));s.dot.style.transform=`translate(${s.sx.toFixed(1)}px,${s.sy.toFixed(1)}px) scale(${(s.grow*(1+Math.sin(s.grow*Math.PI)*.4)).toFixed(3)})`;s.dot.style.visibility=s.in&&s.sy<vh-UB*.55?'visible':'hidden'}
+  if(!s.peak){const seen=U.uDraw.value>=s.t-.0005&&vis.v>.9;s.grow=mix(s.grow,seen?1:0,1-Math.exp(-dt*(calm?99:4)));s.dot.style.transform=`translate(${s.sx.toFixed(1)}px,${s.sy.toFixed(1)}px) scale(${(s.grow*(1+Math.sin(s.grow*Math.PI)*.4)).toFixed(3)})`;s.dot.style.visibility=s.in&&s.sy<vh-UB*.55&&!(mode=='pick'&&s.sx<panel[0]+panel[2]+10&&s.sy>panel[1]-10)?'visible':'hidden'}
   if(!s.w){s.w=s.el.offsetWidth;s.eh=s.el.offsetHeight}
   s.lx=clamp(s.sx-s.w/2,4,Math.max(4,vw-s.w-4));s.ly=s.sy-s.eh-(s.peak?0:3);s.el.style.transform=`translate(${s.lx.toFixed(1)}px,${s.ly.toFixed(1)}px)`}
- if(!re)return;const ord=spots.slice().sort((a,b)=>(b===open)-(a===open)||rank(b)-rank(a)),box=[];if(!card.hidden&&vw>760&&cardX!=null)box.push([cardX,cardY,cw,ch]);if(sky.co)box.push(sky.cb);
+ if(!re)return;const ord=spots.slice().sort((a,b)=>(b===open)-(a===open)||rank(b)-rank(a)),box=[];if(!card.hidden&&vw>760&&cardX!=null)box.push([cardX,cardY,cw,ch]);if(sky.co)box.push(sky.cb);if(mode=='pick')box.push(panel);
  const bd=Math.sin(sky.a.v)>0?U.uSun.value:U.uMoon.value;
  for(const s of ord){let ok=s.in&&s.ly>2&&s.sy<vh-UB+12&&intro>=1&&(s.peak||s.grow>.6);if(ok&&!(s===open)){ok=!hidden(s.p)||(!s.peak&&C.d.v>36)}
   if(ok){const b=[s.lx,s.ly,s.w,s.eh];ok=s===open||!box.some(q=>b[0]<q[0]+q[2]+3&&b[0]+b[2]+3>q[0]&&b[1]<q[1]+q[3]+1&&b[1]+b[3]+1>q[1]);if(ok)box.push(b)}s.el.classList.toggle('off',!ok);if(s.dot)s.dot.style.opacity=C.d.v>36||s===open||!hidden(s.p)?1:.3;s.el.tabIndex=ok?0:-1}}
 function rank(s){if(s.peak)return s.i==0?20:6-s.i*.5;const k=T.key.indexOf(s.id);return k<0?7:19-k}
 
 /* ---------- layout ---------- */
-let UB=200;function fit(){vw=stage.clientWidth;vh=stage.clientHeight;UB=$('footer').offsetHeight-50;R.setSize(vw,vh,false);cam.aspect=vw/vh;cam.fov=vw/vh<1?42:34;U.uRes.value.set(vw*PR,vh*PR);
+let UB=200,footH=200,panel=[0,0,0,0];const measure=()=>{footH=UB=$('footer').offsetHeight-50;const p=$('#pick');panel=[p.offsetLeft,p.offsetTop,p.offsetWidth,p.offsetHeight]};function fit(){vw=stage.clientWidth;vh=stage.clientHeight;measure();R.setSize(vw,vh,false);cam.aspect=vw/vh;cam.fov=vw/vh<1?42:34;U.uRes.value.set(vw*PR,vh*PR);
  arc.l=vw/2-Math.min(vw*.5-(vw<760?44:90),vh*1.05);arc.cy=vh*(vw<760?.34:.36);arc.ry=arc.cy-(vw<760?64:78);U.uHor.value=1-arc.cy/vh-.03;U.uR.value=clamp((vw<760?34:46)/vh,.035,.075);OR=U.uR.value*vh+14;drawProf();for(const s of spots)s.w=0;if(T&&!follow&&!open&&C.d.g>40){const o=home();for(const k in o)if(k!='az')C[k].g=o[k]}cw=card.offsetWidth;ch=card.offsetHeight}
-new ResizeObserver(fit).observe(stage);new ResizeObserver(()=>{UB=$('footer').offsetHeight-50}).observe($('footer')); // its lines wrap and fill in later
+new ResizeObserver(fit).observe(stage);new ResizeObserver(measure).observe($('footer')); // its lines wrap and fill in later
 document.fonts?.ready.then(()=>{for(const s of spots)s.w=0;drawProf()});
-/* ---------- choosing a trek ---------- */
-const vis=new Sp(0,.22);let draw=0,chosen=null,dwell=0;
-const pickEl=$('#pick'),footer=$('footer'),list=$('#pick ul'),rows={},tick=()=>new Promise(r=>requestAnimationFrame(r));
-for(const t of TREKS){const li=document.createElement('li'),b=document.createElement('button'),m=document.createElement('div');b.className='name';b.textContent=t.name;m.className='more';m.id='more-'+t.id;b.setAttribute('aria-controls',m.id);
- m.innerHTML='<div><p></p><p class="facts"></p><button class="open"></button></div>';const[p,f]=m.querySelectorAll('p'),o=m.querySelector('.open');p.textContent=t.hook;f.textContent=`${t.place}. ${Math.round(TREK_PREVIEWS[t.id].km)} km, ${t.days}, highest point ${nf(t.top)}`;o.textContent=OPEN;
- b.onclick=()=>{endIntro();chosen===t.id?enter(t.id):choose(t.id)};o.onclick=()=>enter(t.id);li.append(b,m);list.append(li);rows[t.id]={li,b,o}}
-list.addEventListener('keydown',e=>{const d={ArrowDown:1,ArrowUp:-1}[e.key];if(!d||!e.target.classList.contains('name'))return;e.preventDefault();const n=TREKS.map(t=>t.id),i=n.findIndex(k=>rows[k].b===e.target);rows[n[(i+d+n.length)%n.length]].b.focus()});
-function choose(id){if(chosen===id)return;const first=!chosen,s=lands[id],l=s.hi||s.lo;chosen=id;for(const k in rows){rows[k].li.classList.toggle('on',k===id);rows[k].b.setAttribute('aria-expanded',k===id);if(k!==id){rows[k].o.textContent=OPEN;rows[k].o.disabled=false}}
- setLand(l,first?2.8:1.7);next=build(l);if(first){const o=home();for(const k in o)C[k].set(o[k]);if(!calm){C.d.v=o.d*.7;C.el.v=.2;C.az.v=o.az-.7;feel(1.7);for(const k in o)C[k].g=o[k]}}else go(home(),calm?.01:1.15);
- clearTimeout(dwell);dwell=setTimeout(()=>sharpen(id).catch(()=>{}),first?300:500)}
-async function sharpen(id){const l=await fetchLand(id);while(chosen===id&&morph.m<1)await tick();if(chosen===id&&L!==l){setLand(l,.8);next=build(l)}return l}
-async function enter(id,quiet){choose(id);if(mode=='trek')return;const o=rows[id].o;o.disabled=true;o.textContent='Opening…';
- try{await sharpen(id)}catch(e){o.disabled=false;o.textContent='Could not load. Try again';return}
- while(chosen===id&&(next||!world?.l.full||world.l.id!==id))await tick();o.disabled=false;o.textContent=OPEN;if(chosen!==id||mode=='trek')return;
- endIntro();mode='trek';stage.dataset.mode='trek';pickEl.inert=true;footer.inert=false;pk.g=0;at.set(0);follow=false;pause=0;walkB._s=null;
+/* ---------- moving between landscapes ---------- */
+const vis=new Sp(0,.22);let draw=0,chosen=null,dwell=0,opening=null;
+const pickEl=$('#pick'),footer=$('footer'),say=$('#say'),nowB=$('#now'),holdB=$('#hold'),tick=()=>new Promise(r=>requestAnimationFrame(r));
+for(const t of TREKS)lands[t.id]={T:t};
+const loOf=id=>{const s=lands[id];return s.loading||=unpack(TREK_PREVIEWS[id],s.T,false).then(l=>s.lo=l)};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function choose(id){if(chosen===id)return;const s=lands[id],first=!chosen;chosen=id;nowB.textContent=s.T.name;nowB.setAttribute('aria-label','Open '+s.T.name);
+ const run=()=>{if(chosen!==id)return;const l=s.hi||s.lo;tour.on=false;tour.s=0;lab.classList.add('gone');setLand(l,first?2.8:mode=='pick'&&!finding?2.6:1.5);next=build(l);
+  if(first){const o=home();for(const k in o)C[k].set(o[k]);if(!calm){C.d.v=o.d*.7;C.el.v=.2;C.az.v=o.az-.7;feel(1.7);for(const k in o)C[k].g=o[k]}}else go(home(),calm?.01:finding?1.1:1.9);
+  clearTimeout(dwell);dwell=setTimeout(()=>sharpen(id).catch(()=>{}),first?300:450)};
+ s.hi||s.lo?run():loOf(id).then(run)}
+async function sharpen(id){const l=await fetchLand(id);while(chosen===id&&(morph.m<1||!L))await tick();if(chosen===id&&L!==l){setLand(l,.8);next=build(l)}return l}
+// keep only a few full landscapes in memory
+const used=[];function tidy(){const i=used.indexOf(chosen);if(i>=0)used.splice(i,1);used.push(chosen);for(const id in lands){const s=lands[id],l=s.hi;if(!l||used.slice(-3).includes(id)||id===tour.next||L===l||world?.l===l||next?.l===l)continue;s.hi=s.load=null;l.tH.dispose();l.tM.dispose()}}
+const morning=()=>{if(sky.touched||sky.held!=null)return;sky.a.s=calm?.01:.9;sky.a.g=sky.a.v+wrap(.62-sky.a.v)};
+async function enter(id,quiet,spot){if(mode=='trek')return;opening=id;choose(id);const T0=lands[id].T;say.textContent='Opening '+T0.name+'…';
+ try{await sharpen(id)}catch(e){if(opening===id){opening=null;say.textContent=T0.name+' could not load. Check your connection and try again.'}return}
+ while(chosen===id&&opening===id&&(next||!world?.l.full||world.l.id!==id))await tick();if(chosen!==id||opening!==id||mode=='trek')return;
+ opening=null;say.textContent='';endFind(true);endIntro();morning();tour.on=false;draw=1;mode='trek';stage.dataset.mode='trek';pickEl.inert=true;footer.inert=false;pk.g=0;at.set(0);follow=false;pause=0;walkB._s=null;tidy();
  footer.querySelector('h1').textContent=T.name;footer.querySelector('.src').innerHTML=`Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Elevation: ${T.dem=='cop'?'<a href="https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model">Copernicus DEM</a> © DLR, Airbus':'<a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a>'}. Heights stretched ${T.ex}×.`;
- document.title=T.name+' in 3D';names(true);fit();go(home(),calm?.01:1.2);if(!quiet)trail2url(id)}
-function leave(quiet){if(mode!='trek')return;hide();setWalk(false);follow=false;names(false);mode='pick';stage.dataset.mode='pick';pickEl.inert=false;footer.inert=true;pk.g=1;at.set(0);go(home(),calm?.01:1.2);document.title='Six great treks in 3D';rows[chosen].b.focus({preventScroll:true});if(!quiet)trail2url('')}
+ document.title=T.name+' in 3D';lab.classList.remove('gone');names(true);fit();const s=spot&&spots.find(o=>o.name===spot);if(s)visit(s);else go(home(),calm?.01:1.2);if(!quiet)trail2url(id)}
+function leave(quiet){if(mode!='trek')return;hide();setWalk(false);follow=false;names(false);mode='pick';stage.dataset.mode='pick';pickEl.inert=false;footer.inert=true;pk.g=1;at.set(0);tour.on=false;tour.s=0;go(home(),calm?.01:1.2);document.title='Great treks in 3D';nowB.focus({preventScroll:true});if(!quiet)trail2url('')}
 $('#back').onclick=()=>leave();
 const trail2url=id=>{try{history.pushState(null,'',id?'#'+id:location.pathname+location.search)}catch(e){}};
 addEventListener('popstate',()=>{const id=location.hash.slice(1);if(lands[id]){if(mode=='trek'&&chosen!==id)leave(true);enter(id,true)}else leave(true)});
+
+/* ---------- home page: drifting along one trail after another while a day goes by ---------- */
+const tour={on:false,was:0,t:0,b:1,s:0,hold:0,fade:0,still:calm,see:0,seeT:0,next:null,order:shuffle(TREKS.map(t=>t.id)),end:false};
+const DAY=170,PACE=.42; // seconds for a whole day; world units a second
+const after=id=>{const o=tour.order;return o[(o.indexOf(id)+1)%o.length]};
+function drift(dt){
+ const off=mode!='pick'||finding||opening||tour.still||calm;holdB.classList.toggle('off',tour.still);
+ if(off){if(tour.on){tour.on=false;lab.classList.add('gone')}tour.s=0;return}
+ if(!sky.touched&&intro>=1&&sky.held==null)sky.a.g+=dt*TAU/DAY;
+ if(pts.size){tour.hold=5;return}if(tour.hold>0){tour.hold-=dt;return}
+ if(next||!world||world.l.id!==chosen||!world.l.full||morph.m<1){tour.s=0;return}
+ tour.s+=dt;
+ if(!tour.on){if(tour.s<(tour.end?1.2:2.2)||intro<1)return; // look at the whole landscape first
+  if(tour.end){tour.end=false;const n=tour.next;tour.next=null;tour.s=0;if(n&&lands[n].hi){choose(n);tidy();return}}
+  const len=world.km*T.scale,top=world.stops.find(s=>s.id===T.key[0])||world.stops.at(-1);tour.b=Math.min(1,top.t+3/len);tour.t=Math.max(0,tour.b-17/len);tour.b=Math.min(1,Math.max(tour.b,tour.t+12/len));
+  tour.on=true;tour.s=0;tour.see=0;tour.seeT=0;tour.fade=0;names(true);lab.classList.remove('gone')}
+ tour.t+=dt*PACE*sstep(0,4,tour.s)/(world.km*T.scale);tour.fade=Math.min(1,tour.fade+dt*.5);
+ if(tour.s>3&&!tour.next&&!navigator.connection?.saveData){const n=tour.next=after(chosen);fetchLand(n).catch(()=>{})}
+ if((tour.seeT-=dt)<0){tour.seeT=.7;const p=trailAt(Math.min(1,tour.t+1.5/(world.km*T.scale)));tour.see=clear(p,soft(tour.t),14,tour.see);tour.p=p}
+ const p=trailAt(tour.t,ray);go({x:p.x,y:p.y+.5,z:p.z,d:14,az:tour.see.az,el:Math.max(.2,tour.see.el)},2.6);
+ if(tour.t>=tour.b){tour.on=false;tour.end=true;tour.s=0;lab.classList.add('gone');go(home(),2)}}
+holdB.onclick=()=>{endIntro();tour.still=!tour.still;holdB.setAttribute('aria-label',tour.still?'Start the drift':'Pause the drift');if(tour.still)for(const k in C)C[k].g=C[k].v};if(calm)holdB.hidden=true;
+nowB.onclick=()=>enter(chosen);
+$('#any').onclick=()=>{const o=TREKS.filter(t=>t.id!==chosen);enter(o[Math.random()*o.length|0].id)};
+
+/* ---------- search: treks, and every stop and peak on them ---------- */
+const plain=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’'“”.,()-]/g,' ').replace(/\s+/g,' ').trim();
+const index=[];for(const t of TREKS){index.push({trek:t,name:t.name,own:plain(t.name),more:plain(`${t.place} ${t.also||''}`),sub:`${t.place}. ${Math.round(TREK_PREVIEWS[t.id].km)} km, ${t.days}`});
+ for(const o of[...Object.values(t.stops),...t.peaks]){const[n,np,e]=o;index.push({trek:t,spot:n,name:n,told:plain(o.at(-1)),own:plain(n+' '+(t.lang=='en'?'':np)),more:plain(t.name),sub:`${nf(e)}, on ${/^(Inca|Annapurna|Tour|Markha|Valley|Kashmir)/.test(t.name)?'the ':''}${t.name}`})}}
+const near1=(a,b)=>{if(Math.abs(a.length-b.length)>1)return false;let i=0;while(i<a.length&&a[i]===b[i])i++;return a.slice(i+1)===b.slice(i+1)||a.slice(i+1)===b.slice(i)||a.slice(i)===b.slice(i+1)}; // one letter wrong, extra or missing
+const fits=(w,text,loose)=>{const ws=text.split(' ');return ws.some(x=>x===w)?4:ws.some(x=>x.startsWith(w))?3:w.length>2&&text.includes(w)?2:loose&&w.length>4&&ws.some(x=>near1(w,x)||x.length>w.length&&near1(w,x.slice(0,w.length)))?1:0};
+function search(q){const Q=plain(q),ws=Q.split(' ').filter(Boolean);if(!ws.length)return[];
+ const run=loose=>index.map((o,i)=>{let s=0,own=0;for(const w of ws){const a=fits(w,o.own,loose),b=a?0:fits(w,o.more,loose),c=!a&&o.told&&w.length>2&&fits(w,o.told)>2?.6:0;if(!a&&!b&&!c)return null;own+=a||c;s+=a*2+Math.max(b,c)}if(o.spot&&!own)return null;if(o.own.startsWith(Q))s+=3;if(!o.spot)s+=2.5;return{o,s,i}}).filter(Boolean).sort((a,b)=>b.s-a.s||a.i-b.i).slice(0,20).map(x=>x.o);
+ const r=run(false);return r.length?r:run(true)}
+const qEl=$('#q'),hitsEl=$('#hits');let finding=false,hits=[],on=-1,peek=0;
+const GROUPS=[['In the Indian Himalaya',t=>/India$/.test(t.place)],['In Nepal',t=>t.place=='Nepal'],['Further away',t=>!/India$|^Nepal$/.test(t.place)]];
+function fill(){const q=qEl.value.trim();hitsEl.replaceChildren();hits=[];on=-1;qEl.removeAttribute('aria-activedescendant');
+ const row=o=>{const li=document.createElement('li'),b=document.createElement('b'),s=document.createElement('span'),i=hits.length;li.className='hit';li.role='option';li.id='hit'+i;li.ariaSelected='false';b.textContent=o.name;s.textContent=o.sub;li.append(b,s);
+  li.onpointermove=e=>{if(e.pointerType=='mouse')mark(i)};li.onclick=()=>take(i);hits.push({...o,li});hitsEl.append(li)};
+ if(!q)for(const[h,f]of GROUPS){const li=document.createElement('li');li.className='head';li.role='presentation';li.textContent=h;hitsEl.append(li);index.filter(o=>!o.spot&&f(o.trek)).forEach(row)}
+ else search(q).forEach(row);
+ say.textContent=q&&!hits.length?`Nothing here is called “${q}”. Try a country, a mountain or a village.`:'';hitsEl.scrollTop=0;if(q&&hits.length)mark(0)}
+function mark(i){if(i===on||!hits[i])return;hits[on]?.li.classList.remove('on');if(hits[on])hits[on].li.ariaSelected='false';on=i;const h=hits[i];h.li.classList.add('on');h.li.ariaSelected='true';qEl.setAttribute('aria-activedescendant',h.li.id);
+ clearTimeout(peek);peek=setTimeout(()=>{if(finding&&!opening)choose(h.trek.id)},calm?500:240)} // the land behind becomes the trek you are looking at
+const take=i=>{const h=hits[i];if(!h)return;mark(i);clearTimeout(peek);enter(h.trek.id,false,h.spot)};
+function startFind(){if(finding||mode!='pick')return;endIntro();finding=true;stage.dataset.find='';fi.g=1;qEl.setAttribute('aria-expanded','true');tour.on=false;lab.classList.add('gone');morning();go(home(),calm?.01:1.3);fill()}
+function endFind(quiet){if(!finding)return;finding=false;delete stage.dataset.find;fi.g=0;qEl.setAttribute('aria-expanded','false');qEl.removeAttribute('aria-activedescendant');clearTimeout(peek);qEl.value='';if(!opening)say.textContent='';qEl.blur();if(!quiet&&mode=='pick'){tour.s=0;tour.end=false;go(home(),calm?.01:1.3)}}
+qEl.addEventListener('focus',startFind);qEl.addEventListener('pointerdown',startFind);qEl.addEventListener('input',()=>{startFind();opening=null;fill()});
+qEl.addEventListener('keydown',e=>{const d={ArrowDown:1,ArrowUp:-1}[e.key];if(d&&hits.length){e.preventDefault();mark(on<0?(d>0?0:hits.length-1):(on+d+hits.length)%hits.length);hits[on].li.scrollIntoView({block:'nearest'})}else if(e.key=='Enter'){e.preventDefault();take(Math.max(0,on))}});
+$('#clear').onclick=()=>{opening=null;endFind()};
+pickEl.addEventListener('focusout',e=>{if(e.relatedTarget&&!pickEl.contains(e.relatedTarget)&&!opening)endFind()});
+addEventListener('keydown',e=>{if(e.key=='Escape'&&finding){opening=null;endFind()}else if(e.key=='/'&&mode=='pick'&&!finding){e.preventDefault();qEl.focus()}});
+visualViewport?.addEventListener('resize',()=>{if(vw<760)pickEl.style.maxHeight=finding?visualViewport.height-20+'px':''}); // stay above a phone's keyboard
 
 /* ---------- frame ---------- */
 let see=0,seeT=0,prev=performance.now(),shootT=3,shoot=1;const mp=V();
 function frame(now){const dt=Math.min(.05,(now-prev)/1000);prev=now;const t=U.uTime.value+=calm?0:dt;
  if(intro<1){t0??=now;intro=clamp((now-t0)/4200);if(intro>=1&&sky.held==null)sky.a.s=.16}
  stepMorph(dt);
- if(next){const same=world&&next.l.id===world.l.id;if(!same)vis.g=0;if(same?morph.m>.5:morph.m>.74&&vis.v<.03){place(next);next=null;if(!same)draw=0;vis.g=1}}
- U.uShow.value=vis.step(dt);if(vis.g&&draw<1)draw=calm?1:Math.min(1,draw+dt/3.4);U.uDraw.value=draw>=1?1:sstep(0,1,draw);
- if(mode=='pick'&&!calm&&!pts.size&&intro>=1)C.az.g+=dt*.016*Math.cos(t*.14);
+ if(next){const same=world&&next.l.id===world.l.id;if(!same)vis.g=0;if(same?morph.m>.5:morph.m>.74&&vis.v<.03){if(!same&&mode=='pick')names(false);place(next);next=null;if(!same)draw=0;vis.g=1}}
+ U.uShow.value=vis.step(dt);if(vis.g&&draw<1)draw=calm?1:Math.min(1,draw+dt/3.4);drift(dt);{const w=tour.on?tour.t:draw>=1?1:sstep(0,1,draw),d=w-U.uDraw.value;U.uDraw.value=Math.abs(d)<.0005||w>=1&&d<.002?w:tour.on||tour.was>0?U.uDraw.value+d*(1-Math.exp(-dt*3.5)):w;tour.was=tour.on?1.5:Math.max(0,tour.was-dt)}
+ if(mode=='pick'&&!calm&&!tour.on&&!tour.still&&!pts.size&&intro>=1)C.az.g+=dt*.016*Math.cos(t*.14);
  if(!world){placeCam(dt);U.uFar.value=C.d.v;placeSky(dt);paint();requestAnimationFrame(frame);return}
  if(walking){if(pause>0){pause-=dt;if(pause<=0&&open)hide()}else{const a=at.g,b=Math.min(1,a+dt*.92/(world.km*T.scale));const s=stops.find(o=>o.t>=a-1e-9&&o.t<b&&o!==walkB._s)||(b>=1&&stops.at(-1).t>.999?stops.at(-1):null);at.s=.35;at.g=b;if(s){walkB._s=s;show(s);pause=6.5}if(b>=1){setWalk(false);follow=true}}}else if(!pause)walkB._s=null;
- nameWalk();at.step(dt);U.uAt.value=at.v;trailAt(at.v,mp);me.position.copy(mp);me.material.uniforms.uMe.value=mode=='trek'?sstep(.0005,.004,at.v)*vis.v:0;
+ nameWalk();at.step(dt);const here=tour.on?U.uDraw.value:at.v;U.uAt.value=tour.on?0:at.v;trailAt(here,mp);me.position.copy(mp);me.material.uniforms.uMe.value=tour.on?vis.v*tour.fade:mode=='trek'?sstep(.0005,.004,at.v)*vis.v:0;
  if(follow){if((seeT-=dt)<0||!see){seeT=.2;see=clear(mp,soft(at.v),12,see)}go({x:mp.x,y:mp.y+.2,z:mp.z,az:see.az,el:see.el},scrub?.45:1);if(C.d.g>24||C.d.g<8)C.d.g=12}else see=0
  if(world.climb&&U.uNight.value>.05){const{lamps,lampP}=world;for(let i=0;i<lamps.length;i++){const q=world.climb.getPoint((lamps[i]+t*.0009)%1,pv);lampP.setXYZ(i,q.x,Math.max(q.y,yAt(q.x,q.z))+.03,q.z)}lampP.needsUpdate=true}
  $('#arc').classList.toggle('near',C.d.v<30);placeCam(dt);U.uFar.value=C.d.v*1.0;const e=placeSky(dt);
  shootT-=dt;if(shootT<0&&e<-.3&&!calm){shootT=5+Math.random()*9;shoot=0;const a=-.5-Math.random()*.5,r=Math.random()<.5?1:-1;S.uShootD.value.set(Math.cos(a)*r,Math.sin(a));S.uShoot.value.set(vw/vh*(.25+.5*Math.random()),.97,0);shoot=0}
  if(shoot<1){shoot+=dt*1.5;const v=S.uShoot.value;v.x+=S.uShootD.value.x*dt*.62;v.y+=S.uShootD.value.y*dt*.62;v.z=Math.sin(clamp(shoot)*Math.PI)*1.6}
- paint();if(mode!='trek'){requestAnimationFrame(frame);return}
+ paint();if(mode!='trek'){if(!card.hidden)placeCard(dt);if(spots.length)placeLabels(dt);requestAnimationFrame(frame);return}
  placeLabels(dt);placeCard(dt);const{PE,TN}=world,hello=T.intro;
  pf.r.setAttribute('width',Math.max(0,pf.X(at.v)));pf.d.setAttribute('cx',pf.X(at.v));pf.d.setAttribute('cy',pf.Y(PE[Math.round(clamp(at.v)*TN)]));
  const near=stops.find(s=>Math.abs(s.t-at.v)<.004),wt=at.v<.001&&!open?hello:`${(at.v*world.km).toFixed(1)} of ${world.km.toFixed(0)} km, ${nf(near&&near.ele||Math.round(PE[Math.round(clamp(at.v)*TN)]*100)*10)}`;
  if(whereEl.textContent!==wt){whereEl.textContent=wt;prof.setAttribute('aria-valuenow',Math.round(at.v*100));prof.setAttribute('aria-valuetext',wt);for(const x of pf.t)x.classList.toggle('on',!!near&&stops[x.dataset.i]===near)}
  requestAnimationFrame(frame)}
 function paint(){qMesh.material=mSky;R.setRenderTarget(null);R.clear();R.render(qScene,qCam);R.render(scene,cam)}
-window.TREK_APP={sky,C,at,visit,choose,enter,leave,morph,R,get stops(){return stops},get peaks(){return peaks},get mode(){return mode},get land(){return L},endIntro}; // handy in the console
-for(const t of TREKS)lands[t.id]={T:t,lo:await unpack(TREK_PREVIEWS[t.id],t,false)};
+window.TREK_APP={sky,C,at,visit,choose,enter,leave,morph,R,tour,search,lands,startFind,endFind,get stops(){return stops},get peaks(){return peaks},get mode(){return mode},get land(){return L},endIntro}; // handy in the console
+const want=location.hash.slice(1),first=lands[want]?want:tour.order[0];await loOf(first);
 vw=stage.clientWidth;vh=stage.clientHeight;if(calm)sky.a.set(.62);else{sky.a.s=1.9;sky.a.g=.62}
-const want=location.hash.slice(1);choose(lands[want]?want:TREKS[0].id);fit();if(lands[want])enter(want,true);
+choose(first);fit();if(lands[want])enter(want,true);
 $('#load').classList.add('off');requestAnimationFrame(n=>{prev=n;frame(n)});
+for(const t of TREKS)await loOf(t.id); // the rest of the small landscapes, ready for the search
 })().catch(e=>{console.error(e);document.querySelector('#load').textContent='The map could not load. Check your connection, then reload the page.'});

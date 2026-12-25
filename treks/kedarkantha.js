@@ -1,7 +1,7 @@
 (window.TREKS=window.TREKS||[]).push({
  id:'kedarkantha',
  name:'Kedarkantha',
- place:'Uttarakhand, India',top:3800,days:'4 to 5 days',
+ place:'Uttarakhand, India',top:3800,days:'4 to 5 days',also:'Sankri Garhwal snow winter Himalaya',
  hook:'A winter walk through snowy oak and pine to a summit open to the sky on every side.',
  intro:'A loop from Sankri, 19 km on foot',
  scale:2.35,edge:7,ex:1.3,base:1.55,band:[1.7,3.25],face:3.05,dem:'tiles',lang:'hi',

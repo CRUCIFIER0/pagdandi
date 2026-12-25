@@ -2,7 +2,7 @@
 (window.TREKS=window.TREKS||[]).push({
  id:'everest-base-camp',
  name:'Everest Base Camp',
- place:'Nepal',top:5644,days:'12 to 14 days',
+ place:'Nepal',top:5644,days:'12 to 14 days',also:'Khumbu Sagarmatha EBC Lukla Himalaya',
  hook:'Up the valley of the Sherpas to the foot of the highest mountain on Earth.',
  intro:'Lukla to Kala Patthar, 60 km on foot',
  // scale: world units per km, ex: how much heights are stretched, base: km at the foot of the map

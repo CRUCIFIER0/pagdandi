@@ -1,7 +1,7 @@
 (window.TREKS=window.TREKS||[]).push({
  id:'inca-trail',
  name:'Inca Trail',
- place:'Peru',top:4215,days:'4 days',
+ place:'Peru',top:4215,days:'4 days',also:'Machu Picchu Cusco Andes South America',
  hook:'Stone steps laid by the Inca, over three high passes and down through cloud forest to Machu Picchu.',
  intro:'Km 82 to Machu Picchu, 36 km on foot',
  scale:1.12,ex:1.5,base:1.5,band:[1.7,5.05],face:3.0,dem:'tiles',lang:'en',

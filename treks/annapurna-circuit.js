@@ -1,7 +1,7 @@
 (window.TREKS=window.TREKS||[]).push({
  id:'annapurna-circuit',
  name:'Annapurna Circuit',
- place:'Nepal',top:5416,days:'16 to 20 days',
+ place:'Nepal',top:5416,days:'16 to 20 days',also:'Pokhara Thorung Mustang Himalaya',
  hook:'A full circle round the Annapurnas, from rice terraces to a pass above 5,400 m and back.',
  intro:'Besisahar to Nayapul, 235 km on foot',
  scale:.40,ex:2.5,iso:.5,base:.7,band:[1.0,5.1],face:3.0,dem:'cop',lang:'ne',

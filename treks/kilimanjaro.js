@@ -1,7 +1,7 @@
 (window.TREKS=window.TREKS||[]).push({
  id:'kilimanjaro',
  name:'Kilimanjaro',
- place:'Tanzania',top:5895,days:'6 to 7 days',
+ place:'Tanzania',top:5895,days:'6 to 7 days',also:'Machame Africa volcano Moshi',
  hook:'The Machame route: from rainforest to ice on a mountain that stands alone above the plains.',
  intro:'Machame Gate to Uhuru Peak and down, 57 km on foot',
  scale:1.10,ex:2.0,base:1.1,band:[1.2,5.2],face:.1,dem:'tiles',lang:'en',

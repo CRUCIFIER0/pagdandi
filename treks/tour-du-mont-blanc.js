@@ -1,7 +1,7 @@
 (window.TREKS=window.TREKS||[]).push({
  id:'tour-du-mont-blanc',
  name:'Tour du Mont Blanc',
- place:'France, Italy and Switzerland',top:2537,days:'10 to 11 days',
+ place:'France, Italy and Switzerland',top:2537,days:'10 to 11 days',also:'TMB Chamonix Alps Europe Courmayeur',
  hook:'Three countries in one loop, over high green passes with the roof of the Alps always beside you.',
  intro:'A loop from Les Houches, 167 km on foot',
  scale:.80,ex:2.0,base:.75,band:[.9,3.15],ice:3.0,face:.0,dem:'tiles',lang:'en',
